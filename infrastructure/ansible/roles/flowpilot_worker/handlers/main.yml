@@ -1,0 +1,6 @@
+- name: Restart FlowPilot worker
+  ansible.builtin.systemd:
+    name: flowpilot-worker
+    state: restarted
+    daemon_reload: true
+

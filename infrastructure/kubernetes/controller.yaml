@@ -1,0 +1,54 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: flowpilot-controller
+  namespace: flowpilot
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: flowpilot-controller
+  template:
+    metadata:
+      labels:
+        app: flowpilot-controller
+    spec:
+      serviceAccountName: flowpilot-controller
+      containers:
+        - name: controller
+          image: ghcr.io/REPLACE_OWNER/flowpilot:latest
+          imagePullPolicy: IfNotPresent
+          command: ["flowpilot", "k8s-controller"]
+          args: ["--namespace", "flowpilot", "--image", "ghcr.io/REPLACE_OWNER/flowpilot:latest"]
+          envFrom:
+            - configMapRef:
+                name: flowpilot-config
+          env:
+            - name: FLOWPILOT_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: flowpilot-secrets
+                  key: database-url
+            - name: FLOWPILOT_OBJECT_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: flowpilot-secrets
+                  key: object-access-key
+            - name: FLOWPILOT_OBJECT_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: flowpilot-secrets
+                  key: object-secret-key
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+

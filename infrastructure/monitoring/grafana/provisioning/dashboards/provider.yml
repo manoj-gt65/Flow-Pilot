@@ -1,0 +1,9 @@
+apiVersion: 1
+providers:
+  - name: FlowPilot
+    orgId: 1
+    folder: FlowPilot
+    type: file
+    options:
+      path: /var/lib/grafana/dashboards
+

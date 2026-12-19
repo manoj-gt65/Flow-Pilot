@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: flowpilot-config
+  namespace: flowpilot
+data:
+  FLOWPILOT_ARTIFACT_DIR: /var/lib/flowpilot/artifacts
+  FLOWPILOT_SCHEDULER: cars
+  FLOWPILOT_LICENSE_POOLS: '{"ngspice":2,"openems":1}'
+  FLOWPILOT_LOG_LEVEL: INFO
+  FLOWPILOT_OBJECT_ENDPOINT: minio:9000
+  FLOWPILOT_OBJECT_BUCKET: flowpilot-artifacts
+

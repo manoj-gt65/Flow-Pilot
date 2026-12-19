@@ -1,0 +1,14 @@
+{
+  "title": "FlowPilot Overview",
+  "uid": "flowpilot-overview",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "panels": [
+    {"id": 1, "type": "timeseries", "title": "Tasks by state", "gridPos": {"x": 0, "y": 0, "w": 12, "h": 8}, "targets": [{"expr": "flowpilot_tasks", "legendFormat": "{{state}}"}]},
+    {"id": 2, "type": "timeseries", "title": "Healthy / unhealthy workers", "gridPos": {"x": 12, "y": 0, "w": 12, "h": 8}, "targets": [{"expr": "flowpilot_workers", "legendFormat": "{{state}}"}]},
+    {"id": 3, "type": "timeseries", "title": "Available license tokens", "gridPos": {"x": 0, "y": 8, "w": 12, "h": 8}, "targets": [{"expr": "flowpilot_license_tokens_available", "legendFormat": "{{license}}"}]},
+    {"id": 4, "type": "stat", "title": "Scheduling decisions", "gridPos": {"x": 12, "y": 8, "w": 12, "h": 8}, "targets": [{"expr": "flowpilot_scheduling_decisions_total"}]}
+  ]
+}
+

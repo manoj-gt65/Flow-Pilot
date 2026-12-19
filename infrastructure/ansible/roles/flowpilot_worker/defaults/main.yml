@@ -1,0 +1,14 @@
+flowpilot_worker_image: "ghcr.io/REPLACE_OWNER/flowpilot:latest"
+flowpilot_api_url: "http://127.0.0.1:8000"
+flowpilot_worker_id: "flowpilot-{{ inventory_hostname }}"
+flowpilot_worker_cpu: "2"
+flowpilot_worker_memory_mb: "4096"
+flowpilot_worker_concurrency: "2"
+flowpilot_worker_tools: "synthetic"
+flowpilot_database_url: "{{ vault_flowpilot_database_url | default('') }}"
+flowpilot_api_token: "{{ vault_flowpilot_api_token | default('') }}"
+flowpilot_object_endpoint: ""
+flowpilot_object_access_key: "{{ vault_object_access_key | default('') }}"
+flowpilot_object_secret_key: "{{ vault_object_secret_key | default('') }}"
+flowpilot_worker_env: /etc/flowpilot/worker.env
+

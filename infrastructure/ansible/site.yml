@@ -1,0 +1,6 @@
+- name: Configure FlowPilot worker hosts
+  hosts: flowpilot_workers
+  become: true
+  roles:
+    - flowpilot_worker
+
