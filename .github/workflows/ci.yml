@@ -1,3 +1,4 @@
+
 name: CI
 
 on:
@@ -91,7 +92,14 @@ jobs:
             kubectl apply -f "$file"
           done
           kubectl -n flowpilot rollout status statefulset/postgres --timeout=240s
-          kubectl -n flowpilot rollout status statefulset/minio --timeout=240s
+          if ! kubectl -n flowpilot rollout status statefulset/minio --timeout=240s; then
+            echo "MinIO deployment failed. Collecting diagnostics..."
+            kubectl -n flowpilot get pods -o wide || true
+            kubectl -n flowpilot describe pods -l app=flowpilot-minio || true
+            kubectl -n flowpilot logs statefulset/minio --all-containers=true --tail=100 || true
+            kubectl -n flowpilot get events --sort-by=.metadata.creationTimestamp || true
+            exit 1
+          fi
           kubectl -n flowpilot rollout status deployment/flowpilot-api --timeout=240s
           kubectl -n flowpilot rollout status deployment/flowpilot-controller --timeout=240s
       - name: Submit and verify a Kubernetes-executed workflow
