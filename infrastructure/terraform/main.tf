@@ -35,10 +35,10 @@ resource "azurerm_kubernetes_cluster" "flowpilot" {
     min_count            = var.node_min_count
     max_count            = var.node_max_count
     auto_scaling_enabled = true
-    vnet_subnet_id        = azurerm_subnet.aks.id
-    os_disk_size_gb       = 64
-    type                  = "VirtualMachineScaleSets"
-    tags                  = var.tags
+    vnet_subnet_id       = azurerm_subnet.aks.id
+    os_disk_size_gb      = 64
+    type                 = "VirtualMachineScaleSets"
+    tags                 = var.tags
   }
 
   identity {
