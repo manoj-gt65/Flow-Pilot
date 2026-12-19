@@ -18,7 +18,7 @@ htmlcov/
 # Local runtime data
 *.db
 *.sqlite3
-artifacts/
+/artifacts/
 .validation-artifacts/
 logs/
 
