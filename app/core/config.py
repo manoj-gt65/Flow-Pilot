@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     task_lease_seconds: int = 120
     max_task_attempts: int = 3
     auto_workers: int = 2
+    db_startup_retries: int = 60  # attempts to reach the database before giving up
+    db_startup_retry_delay_seconds: float = 2.0
 
 
 @lru_cache

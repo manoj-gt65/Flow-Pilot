@@ -163,6 +163,8 @@ All settings are environment variables with the prefix `FLOWPILOT_` (or a `.env`
 | `FLOWPILOT_AUTO_WORKERS` | `2` | Workers started by `flowpilot api` (`0` to run workers yourself) |
 | `FLOWPILOT_API_TOKEN` | *(empty)* | Set to require a bearer token / `X-API-Key` on `/api/*` |
 | `FLOWPILOT_LICENSE_POOLS` | `{"ngspice":2,"openems":1}` | Simulated licence tokens |
+| `FLOWPILOT_DB_STARTUP_RETRIES` | `60` | How many times the API/controller retry the database connection at startup before exiting |
+| `FLOWPILOT_DB_STARTUP_RETRY_DELAY_SECONDS` | `2.0` | Pause between those retries |
 
 > ⚠️ The original project renamed here used the prefix `CIRRUS_`. An old `.env` using that prefix is **ignored** by FlowPilot.
 
@@ -200,6 +202,7 @@ This section lists only changes that exist in this repository and are covered by
 - The local comparison measures real runs on one machine with 0.25 s worker polling. Differences between strategies on small synthetic batches are **noise**, not evidence that one strategy is better. See the note on the Compare page.
 - The simulated benchmark (`benchmarks/run.py`, inherited) does not include `least_loaded`.
 - Round Robin rotates by the total number of recorded decisions (including "no worker" decisions), so the rotation is approximate. This is inherited behaviour.
+- **MinIO image:** MinIO, Inc. withdrew its community container images from Docker Hub and quay.io (anonymous pulls fail with `401 Unauthorized`). The Kubernetes manifest and `docker-compose.yml` now use Chainguard's free `cgr.dev/chainguard/minio:latest`. The free tier only publishes `latest`, so for production pin an image digest or build/mirror your own image, and consider an actively released S3-compatible store.
 - SQLite is for local use. Use PostgreSQL when several processes share state.
 - If `FLOWPILOT_API_TOKEN` is set, the REST API requires the token but the dashboard does not send one, so the dashboard cannot load data (verified: `/api/*` returns 401 without a token). Leave the token empty for local use. This is inherited behaviour.
 - Tested on Python 3.12.3 only; the project declares 3.11+ and the inherited CI uses 3.11.

@@ -2,6 +2,16 @@
 
 All notable FlowPilot changes relative to the original CIRRUS-K code. Dates are the date of the adaptation work (2026-12). Commit hashes are intentionally absent: create your own commits (see `docs/INSTALLATION.md`, "Publishing to GitHub") and reference them if you wish.
 
+## [Unreleased]
+
+### Fixed
+- `kind-integration`: MinIO pod stuck in `ImagePullBackOff` (`401 Unauthorized` from `quay.io/minio/minio`). MinIO, Inc. withdrew its community images. Kubernetes manifest and `docker-compose.yml` now use `cgr.dev/chainguard/minio:latest`; the pod sets `fsGroup: 65532` because the image runs as a non-root user; the Compose healthcheck uses `mc ready local` (the image has no `curl`).
+- API/controller crashed at startup when PostgreSQL was not yet reachable, showing `CrashLoopBackOff` in Kubernetes. They now retry (`FLOWPILOT_DB_STARTUP_RETRIES`, `FLOWPILOT_DB_STARTUP_RETRY_DELAY_SECONDS`) and still fail loudly if the database never comes up.
+- CI submit step called the token-protected API without credentials (HTTP 401); it now sends `Authorization: Bearer ci-token`.
+
+### Added
+- CI: pre-pull the MinIO image on the runner (clear error if the registry refuses) and load it into kind; a `if: failure()` step that dumps pods, descriptions, logs (including previous containers) and events.
+
 ## [0.2.0] – FlowPilot adaptation
 
 ### Added

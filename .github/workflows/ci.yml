@@ -72,6 +72,21 @@ jobs:
           docker build -t flowpilot:ci .
           kind load docker-image flowpilot:ci --name flowpilot-ci
           kubectl taint nodes --all node-role.kubernetes.io/control-plane- || true
+      - name: Pre-pull the MinIO image and load it into kind
+        run: |
+          # Take the image from the manifest so CI and the manifest cannot drift apart.
+          image=$(grep -m1 'image:.*minio' infrastructure/kubernetes/minio.yaml | awk '{print $2}')
+          echo "MinIO image: $image"
+          for attempt in 1 2 3; do
+            docker pull "$image" && break
+            if [ "$attempt" = 3 ]; then
+              echo "::error::Could not pull $image from the runner"
+              exit 1
+            fi
+            sleep 5
+          done
+          docker image inspect "$image" --format 'image id: {{.Id}}  digests: {{.RepoDigests}}'
+          kind load docker-image "$image" --name flowpilot-ci
       - name: Create test-only cluster secrets
         run: |
           kubectl apply -f infrastructure/kubernetes/namespace.yaml
@@ -107,16 +122,19 @@ jobs:
           kubectl -n flowpilot port-forward service/flowpilot-api 8000:8000 >/dev/null 2>&1 &
           port_forward_pid=$!
           trap 'kill "$port_forward_pid" 2>/dev/null || true' EXIT
+          # The API requires the token that "Create test-only cluster secrets" stored (api-token).
+          auth='Authorization: Bearer ci-token'
           for attempt in $(seq 1 30); do
             curl -fsS http://127.0.0.1:8000/health && break
             sleep 2
           done
           batch_id=$(curl -fsS -X POST http://127.0.0.1:8000/api/v1/batches \
+            -H "$auth" \
             -H 'Content-Type: application/json' \
             -d '{"name":"kind-ci","synthetic_duration_seconds":0.01,"candidates":[{"name":"ci-candidate","parameters":{"r":1000}}]}' \
             | python -c 'import json,sys; print(json.load(sys.stdin)["id"])')
           for attempt in $(seq 1 90); do
-            response=$(curl -fsS "http://127.0.0.1:8000/api/v1/batches/$batch_id")
+            response=$(curl -fsS -H "$auth" "http://127.0.0.1:8000/api/v1/batches/$batch_id")
             echo "$response" | python -c 'import json,sys; b=json.load(sys.stdin); print(b["status_counts"])'
             if echo "$response" | python -c 'import json,sys; b=json.load(sys.stdin); raise SystemExit(0 if b["status_counts"].get("succeeded",0) == 5 else 1)'; then
               exit 0
@@ -125,3 +143,16 @@ jobs:
           done
           kubectl -n flowpilot get jobs,pods -o wide
           exit 1
+      - name: Kubernetes diagnostics on failure
+        if: failure()
+        run: |
+          kubectl get nodes -o wide || true
+          kubectl -n flowpilot get pods,svc,pvc,statefulsets,deployments,jobs -o wide || true
+          kubectl -n flowpilot describe pods || true
+          for pod in $(kubectl -n flowpilot get pods -o name); do
+            echo "===== logs: $pod ====="
+            kubectl -n flowpilot logs "$pod" --all-containers=true --tail=200 || true
+            echo "===== previous container logs: $pod ====="
+            kubectl -n flowpilot logs "$pod" --all-containers=true --previous --tail=200 || true
+          done
+          kubectl -n flowpilot get events --sort-by=.metadata.creationTimestamp || true
