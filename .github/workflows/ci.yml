@@ -152,9 +152,4 @@ jobs:
           kubectl -n flowpilot get pods,svc,pvc,statefulsets,deployments,jobs -o wide || true
           kubectl -n flowpilot describe pods || true
           for pod in $(kubectl -n flowpilot get pods -o name); do
-            echo "===== logs: $pod ====="
-            kubectl -n flowpilot logs "$pod" --all-containers=true --tail=200 || true
-            echo "===== previous container logs: $pod ====="
-            kubectl -n flowpilot logs "$pod" --all-containers=true --previous --tail=200 || true
-          done
-          kubectl -n flowpilot get events --sort-by=.metadata.creationTimestamp || true
+            echo "=====
