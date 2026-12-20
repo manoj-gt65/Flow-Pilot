@@ -73,7 +73,6 @@ jobs:
           kubectl taint nodes --all node-role.kubernetes.io/control-plane- || true
       - name: Pre-pull the MinIO image and load it into kind
         run: |
-          # Take the image from the manifest so CI and the manifest cannot drift apart.
           image=$(grep -m1 'image:.*minio' infrastructure/kubernetes/minio.yaml | awk '{print $2}')
           echo "MinIO image: $image"
           for attempt in 1 2 3; do
@@ -109,22 +108,20 @@ jobs:
             kubectl apply -f "$file"
           done
           kubectl -n flowpilot rollout status statefulset/postgres --timeout=240s
-          if ! kubectl -n flowpilot rollout status statefulset/minio --timeout=240s; then
-            echo "MinIO deployment failed. Collecting diagnostics..."
-            kubectl -n flowpilot get pods -o wide || true
-            kubectl -n flowpilot describe pods -l app=flowpilot-minio || true
-            kubectl -n flowpilot logs statefulset/minio --all-containers=true --tail=100 || true
-            kubectl -n flowpilot get events --sort-by=.metadata.creationTimestamp || true
+          kubectl -n flowpilot rollout status statefulset/minio --timeout=240s
+          if ! kubectl -n flowpilot rollout status deployment/flowpilot-api --timeout=240s; then
+            echo "=== flowpilot-api logs ==="
+            kubectl -n flowpilot logs -l app=flowpilot-api --all-containers=true --tail=120 || true
+            echo "=== flowpilot-api previous logs ==="
+            kubectl -n flowpilot logs -l app=flowpilot-api --all-containers=true --previous --tail=120 || true
             exit 1
           fi
-          kubectl -n flowpilot rollout status deployment/flowpilot-api --timeout=240s
           kubectl -n flowpilot rollout status deployment/flowpilot-controller --timeout=240s
       - name: Submit and verify a Kubernetes-executed workflow
         run: |
           kubectl -n flowpilot port-forward service/flowpilot-api 8000:8000 >/dev/null 2>&1 &
           port_forward_pid=$!
           trap 'kill "$port_forward_pid" 2>/dev/null || true' EXIT
-          # The API requires the token that "Create test-only cluster secrets" stored (api-token).
           auth='Authorization: Bearer ci-token'
           for attempt in $(seq 1 30); do
             curl -fsS http://127.0.0.1:8000/health && break
@@ -145,11 +142,3 @@ jobs:
           done
           kubectl -n flowpilot get jobs,pods -o wide
           exit 1
-      - name: Kubernetes diagnostics on failure
-        if: failure()
-        run: |
-          kubectl get nodes -o wide || true
-          kubectl -n flowpilot get pods,svc,pvc,statefulsets,deployments,jobs -o wide || true
-          kubectl -n flowpilot describe pods || true
-          for pod in $(kubectl -n flowpilot get pods -o name); do
-            echo "=====
