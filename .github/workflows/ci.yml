@@ -86,7 +86,7 @@ jobs:
             sleep 5
           done
           docker image inspect "$image" --format 'image id: {{.Id}}  digests: {{.RepoDigests}}'
-          kind load docker-image "$image" --name flowpilot-ci
+          docker exec flowpilot-ci-control-plane crictl pull "$image"
       - name: Create test-only cluster secrets
         run: |
           kubectl apply -f infrastructure/kubernetes/namespace.yaml
